@@ -62,10 +62,11 @@ While typing, quotes and brackets close automatically. The editor highlights the
 | Return to topics | ← in the picker |
 | Browse recent completions | Tab in the picker |
 | Open the command menu | Fn + F1 |
-| Write code | Fn + F2 or w then Enter |
+| Write code | w then Enter |
+| Run the saved solution | r then Enter |
 | Change sections while editing | Click a step or use Fn + F7 and Fn + F8 |
 | Switch between code and lesson | Fn + F4 |
-| Save and run | Fn + F5 |
+| Save and run while editing | Fn + F5 |
 | Save | Fn + F6 |
 | Save and return | Fn + F10 |
 | Leave with unsaved edits | Esc, then S to save, D to discard or Esc to keep editing |

@@ -123,3 +123,35 @@ class ReleaseTests(unittest.TestCase):
         for name in ('python','trail'):
             lesson=load_pack(PACKS/(name+'.json'))[0]
             self.assertTrue(run_checks(lesson,[lesson['reference']],0,True)['passed'])
+
+    def test_header_spacing_and_search_hit_area(self):
+        rows,events=progress(self.home,[self.lesson])
+        for height,search_y,action_y,first_y in [(48,5,7,11),(18,4,5,8)]:
+            w=Window([curses.KEY_MOUSE,'k','\x1b','C'])
+            w.getmaxyx=lambda:(height,170)
+            picker=Picker(w,rows,events,False)
+            picker.draw()
+            self.assertEqual(picker.search_y,search_y)
+            self.assertEqual(picker.actions[2,action_y],'C')
+            self.assertEqual(picker.list_rows[first_y],0)
+            with patch('problem_picker.left_click',return_value=(10,search_y)):
+                self.assertEqual(picker.run(),self.lesson['id'])
+
+    def test_prompt_and_click_shortcuts(self):
+        session=PracticeSession(self.home,self.lesson)
+        for key,action in [('w','write'),('r','run')]:
+            w=Window([key,'\n',curses.KEY_MOUSE])
+            t=Terminal(w,session,{'key':''},False)
+            lines={}
+            w.erase=lines.clear
+            w.addstr=lambda y,x,c,a:lines.__setitem__((y,x),c)
+            line=lambda y:''.join(lines.get((y,x),' ') for x in range(170))
+            prompts=[]
+            w.refresh=lambda:prompts.append(line(46))
+            self.assertEqual(t.read('›',remember=True),key)
+            self.assertIn(key+'  '+action.title(),line(1))
+            self.assertTrue(any('Enter  to '+action in text for text in prompts))
+            point=next(pt for pt,label in t.actions.items() if label==key)
+            with patch('terminal_app.left_click',return_value=point):
+                self.assertEqual(t.read('›',remember=True),key)
+            self.assertNotIn('Enter  to',line(46))

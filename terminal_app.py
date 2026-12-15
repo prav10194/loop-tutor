@@ -143,12 +143,11 @@ class Terminal:
 
     def main_shortcuts(self):
         width = self.window.getmaxyx()[1]
+        run = ('m','Reviewed') if self.session.lesson.get('language') == 'notes' else ('r','Run')
+        items = [('↑↓', 'sections'), ('w', 'Write'), run, ('p', 'Problems')]
         if width < 70:
-            return [('↑↓', 'sections'), ('w', 'Write'), ('Fn + F1', 'commands'), ('p', 'Problems')]
-        items = [('↑↓', 'sections'), ('Fn + F2', 'Write'), ('Fn + F5', 'Run'), ('p', 'Problems'),
-                 ('d', 'Visual'), ('x', 'Reset'), ('Fn + F1', 'commands')]
-        if self.session.lesson.get('language') == 'notes':
-            items[2] = ('m','Reviewed')
+            return items + [('Fn + F1', 'commands')]
+        items += [('d', 'Visual'), ('x', 'Reset'), ('Fn + F1', 'commands')]
         if width >= 125 and not self.session.lesson.get('packId'):
             items.insert(5, ('l', 'LeetCode'))
         return items
@@ -364,7 +363,9 @@ class Terminal:
         position = (f'{start+1}–{end}/{len(lines)}' if show_lesson else
                     f'Code {self.code_scroll+1}–{min(len(self._code_rows),self.code_scroll+capacity)}/{len(self._code_rows)}')
         self.put(bottom+1, max(28, width-len(position)-3), position, curses.A_DIM)
-        footer = ('PgUp/PgDn '+('code' if self.focus_code else 'lesson')+' · Fn + F4 switch pane · letters + Enter')
+        footer = ('PgUp/PgDn '+('code' if self.focus_code else 'lesson')+' · Fn + F4 switch pane')
+        if not self.value:
+            footer += ' · letters + Enter'
         if not self.hidden and self.prompt.strip() == '|':
             footer = 'Writing Python · .done saves · .cancel keeps your draft'
         elif self.hidden:
@@ -383,6 +384,17 @@ class Terminal:
             used += cells(shown[left])
         self.put(height-2, 2, prompt, self.attr('1;32'))
         self.put(height-2, 2+prompt_size, shown[left:])
+        if shown.strip() and not self.hidden and prompt.strip() == '›':
+            command = shown.strip().lower().lstrip('/')
+            action = {'w':'write', 'write':'write', 'r':'run', 'run':'run'}.get(command, 'submit')
+            hint = ' to '+action
+            hint_x = 2+prompt_size+sum(cells(c) for c in shown[left:])+3
+            hint_y = height-2
+            if hint_x+7+len(hint) >= width:
+                hint_x, hint_y = 2, height-1
+                self.put(hint_y, hint_x, ' '*(width-3))
+            self.put(hint_y, hint_x, ' Enter ', self.attr('1;33') | curses.A_REVERSE)
+            self.put(hint_y, hint_x+7, hint, self.attr('1;33'))
         if not shown and not self.hidden and self.prompt.strip() != '|':
             self.put(height-2, 2+prompt_size, 'Type a command or ask a question…', curses.A_DIM)
         self.window.move(height-2, min(width-2, 2+prompt_size+used))
@@ -509,8 +521,8 @@ class Terminal:
                     action = self.actions.get(point)
                     if action == 'Fn + F1':
                         key = curses.KEY_F1
-                    elif action in ('Fn + F2', 'Fn + F5', 'w', 'p', 'd', 'l', 'x', 'm'):
-                        return {'Fn + F2':'write', 'Fn + F5':'run'}.get(action, action)
+                    elif action in ('w', 'r', 'p', 'd', 'l', 'x', 'm'):
+                        return action
                     else:
                         continue
                 if remember and (key in ('\x10', curses.KEY_F1) or

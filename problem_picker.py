@@ -148,7 +148,7 @@ class Picker(Terminal):
             return True
         return False
 
-    def dashboard(self,width):
+    def dashboard(self,width,actions_y):
         s = self.stats
         n = len(self.rows)
         items = [(f"{s['solved']}/{n} solved",'1;32'), (f"{s['reviewed']} reviewed",'35'),
@@ -163,7 +163,7 @@ class Picker(Terminal):
         buttons = [('C','Continue'),('D','Daily revision'),('R','Random')]
         if width<51:
             buttons = [('C','Resume'),('D','Due'),('R','Random')]
-        self.shortcuts(buttons,y=5,limit=1)
+        self.shortcuts(buttons,y=actions_y,limit=1)
 
     def quick_open(self,key):
         if key=='D':
@@ -182,11 +182,19 @@ class Picker(Terminal):
 
     def draw(self,present=True):
         w=self.window; height,width=w.getmaxyx(); w.erase()
+        # Leave a blank line between groups when the window has room.
+        gap = int(height >= 24 and not self.loading)
+        home = not self.loading and self.choosing_topic and not self.searching
+        self.search_y = 4 + gap
+        actions_y = self.search_y + 1 + gap
+        box_y = actions_y + 1 + gap if home else self.search_y + 2
+        first_y = box_y + 2
+        self.page_size = max(1, (height - box_y - 5)//3)
+        self.list_rows.clear()
+        self.actions.clear()
         if height<14 or width<45:
             self.put(0,0,'Enlarge to 45 x 14. Esc closes the picker.')
             w.refresh(); return
-        self.list_rows.clear()
-        self.actions.clear()
         library = self.rows[0]['lesson'].get('packTitle','LeetCode') if self.rows else 'Loop'
         self.put(0,2,'∞ LOOP',self.attr('1;35'))
         self.put(0,8,'  /  '+safe_text(library),curses.A_BOLD)
@@ -204,25 +212,25 @@ class Picker(Terminal):
         else:
             title='RECENTLY COMPLETED' if self.recent else 'CHOOSE A TOPIC' if self.choosing_topic else self.topic if self.topic not in (None,'__all__') else 'ALL PROBLEMS'
             count = str(len(self.groups)-1)+' topics · '+str(len(self.rows))+' problems' if self.choosing_topic else str(len(self.filtered()))+' problems'
-            if self.choosing_topic and not self.searching:
-                self.dashboard(width)
+            if home:
+                self.dashboard(width,actions_y)
             else:
                 if self.revision: title='DAILY REVISION'
                 self.put(3,2,title,curses.A_BOLD)
                 self.put(3,2+len(title),'  /  '+count,self.attr('90'))
-            self.put(4,2,' Search ' if self.searching else ' / Find ',self.attr('1;33') | curses.A_REVERSE)
-            self.put(4,11,safe_text(self.query) or 'Name, BFS, heap, window, DP…',
+            self.put(self.search_y,2,' Search ' if self.searching else ' / Find ',self.attr('1;33') | curses.A_REVERSE)
+            self.put(self.search_y,11,safe_text(self.query) or 'Name, BFS, heap, window, DP…',
                      self.attr('1;33' if self.query else '90'))
         split=width>=112
         right=width-39 if split else width-2
-        self.box(6,1,height-9,right,'LESSON PACKS' if self.loading else f'TOPICS · {len(self.groups)-1}' if self.choosing_topic else 'YOUR PROBLEMS')
+        self.box(box_y,1,height-box_y-3,right,'LESSON PACKS' if self.loading else f'TOPICS · {len(self.groups)-1}' if self.choosing_topic else 'YOUR PROBLEMS')
         matches=self.entries()
         self.selected=max(0,min(self.selected,len(matches)-1))
-        capacity=max(1,(height-11)//3)
+        capacity=self.page_size
         start=max(0,self.selected-capacity+1)
-        if not matches: self.put(8,3,'No reviews due today. Press Esc to return.' if self.revision and not self.query else 'No JSON packs found.' if self.loading else 'No completed problems yet.' if self.recent and not self.query else 'No matching problems. Clear your search.')
+        if not matches: self.put(first_y,3,'No reviews due today. Press Esc to return.' if self.revision and not self.query else 'No JSON packs found.' if self.loading else 'No completed problems yet.' if self.recent and not self.query else 'No matching problems. Clear your search.')
         for i,row in enumerate(matches[start:start+capacity],start):
-            y=8+(i-start)*3; selected=i==self.selected
+            y=first_y+(i-start)*3; selected=i==self.selected
             attr=self.attr('1;36') | curses.A_REVERSE if selected else curses.A_BOLD
             self.list_rows[y] = self.list_rows[y+1] = i
             title=row['title'] if self.loading or self.choosing_topic else row['lesson']['title']
@@ -240,18 +248,18 @@ class Picker(Terminal):
                 self.put(y+1,5,detail[:right-8],self.attr('90'))
         if split:
             x=right+2
-            self.box(6,x,height-9,width-x-1,'RECENT COMPLETIONS')
-            capacity_recent=max(0,(height-11)//3)
-            for i,event in enumerate(self.events[:capacity_recent]):
-                y=8+i*3
+            self.box(box_y,x,height-box_y-3,width-x-1,'RECENT COMPLETIONS')
+            for i,event in enumerate(self.events[:capacity]):
+                y=first_y+i*3
                 self.put(y,x+2,event['title'][:width-x-5],curses.A_BOLD)
                 tested = event['kind']=='tested'
                 label = 'Tested' if tested else 'Reviewed'
                 self.put(y+1,x+2,label,self.attr('32' if tested else '35'))
                 self.put(y+1,x+2+len(label),' · '+stamp(event['at']),self.attr('90'))
             if not self.events:
-                self.put(8,x+2,'Your next completion goes here.')
-                self.put(10,x+2,'Run tests or type done.',curses.A_DIM)
+                self.put(first_y,x+2,'Your next completion goes here.')
+                if first_y+2 < height-4:
+                    self.put(first_y+2,x+2,'Run tests or type done.',curses.A_DIM)
         tip = 'Enter opens · Esc cancels search' if self.searching else 'j/k move · gg first · G last · / search · ? shortcuts'
         self.put(height-2,2,tip,self.attr('90'))
         if matches and matches[self.selected].get('warning'):
@@ -259,7 +267,7 @@ class Picker(Terminal):
         else:
             label=f'{self.selected+1}/{len(matches)}' if matches else '0 matches'
             self.put(height-1,2,label+' · Enter opens · Esc back',curses.A_DIM)
-        w.move(4,min(width-2,11+len(self.query)))
+        w.move(4 if self.loading else self.search_y,min(width-2,11+len(self.query)))
         w.refresh()
 
     def run(self):
@@ -273,7 +281,7 @@ class Picker(Terminal):
                 action = self.actions.get(point)
                 if action:
                     key = {'Enter':'\n','Esc':'\x1b','Tab':'\t','←':curses.KEY_LEFT}.get(action,action)
-                elif y==4 and not self.loading:
+                elif y==self.search_y and not self.loading:
                     self.searching=True
                     continue
                 elif y in self.list_rows and 2 <= x < (self.window.getmaxyx()[1]-39 if self.window.getmaxyx()[1]>=112 else self.window.getmaxyx()[1]-2):
@@ -339,7 +347,7 @@ class Picker(Terminal):
             elif key==curses.KEY_UP: self.selected=max(0,self.selected-1)
             elif key==curses.KEY_DOWN: self.selected=min(max(0,len(self.entries())-1),self.selected+1)
             elif key in (curses.KEY_PPAGE,curses.KEY_NPAGE):
-                page=max(1,(self.window.getmaxyx()[0]-11)//3)
+                page=self.page_size
                 self.selected=max(0,min(len(self.entries())-1,self.selected+(-page if key==curses.KEY_PPAGE else page)))
             elif key==curses.KEY_HOME: self.selected=0
             elif key==curses.KEY_END: self.selected=max(0,len(self.entries())-1)
