@@ -4,6 +4,12 @@ Practice a problem in small steps, write your answer beside the lesson, then com
 
 ![Loop Tutor opens a lesson, edits a draft, compares answers and runs checks](docs/demo.gif)
 
+## Why we built this
+
+AI can give us a working solution in seconds. But reading the answer once rarely means we can write it ourselves the next day. When we were learning as kids, we often wrote things out again and again until they stuck. Coding patterns can be learned the same way.
+
+Loop Tutor makes that practice easy to return to. Look at a solution, write it yourself in small sections, run it, and come back to the problem another day. You can use the reference as often as you need. With repetition, the steps become familiar, and eventually you recognize the pattern and know how to build the solution on your own.
+
 ## Install
 
 Download [the ZIP](https://github.com/prav10194/loop-tutor/archive/refs/heads/main.zip) and unpack it. In the folder containing this file, run
