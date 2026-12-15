@@ -1,0 +1,68 @@
+{
+  "id": "python",
+  "title": "Python fundamentals",
+  "version": 1,
+  "lessons": [
+    {
+      "id": "clean-labels",
+      "title": "Clean labels",
+      "topic": "Strings",
+      "pattern": "Loop and normalize",
+      "difficulty": "Easy",
+      "problem": "Trim spaces and lowercase each label. Skip blank labels and preserve the order of the rest.",
+      "code": "class Solution:\n    def cleanLabels(self, labels):\n        result = []\n        for label in labels:\n            name = label.strip().lower()\n            if name:\n                result.append(name)\n        return result",
+      "sections": [
+        {
+          "start": 1,
+          "title": "Make a fresh list",
+          "explanation": "Collect the cleaned labels without editing the input."
+        },
+        {
+          "start": 4,
+          "title": "Clean and keep",
+          "explanation": "Strip spaces before checking for empty names. Lowercase the ones you keep."
+        },
+        {
+          "start": 8,
+          "title": "Return the list",
+          "explanation": "Return after the loop so every label gets a turn."
+        }
+      ],
+      "tests": [
+        {
+          "args": [
+            [
+              " Tea ",
+              " ",
+              "COFFEE"
+            ]
+          ],
+          "expected": [
+            "tea",
+            "coffee"
+          ]
+        },
+        {
+          "args": [
+            []
+          ],
+          "expected": []
+        },
+        {
+          "args": [
+            [
+              " A ",
+              "a"
+            ]
+          ],
+          "expected": [
+            "a",
+            "a"
+          ]
+        }
+      ],
+      "timeComplexity": "O(total characters)",
+      "spaceComplexity": "O(total characters)"
+    }
+  ]
+}

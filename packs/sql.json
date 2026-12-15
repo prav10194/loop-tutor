@@ -1,0 +1,128 @@
+{
+  "id": "sql",
+  "title": "SQL essentials",
+  "version": 1,
+  "lessons": [
+    {
+      "id": "busy-stops",
+      "title": "Busy stops",
+      "topic": "SQL",
+      "language": "sql",
+      "pattern": "Group and filter",
+      "difficulty": "Easy",
+      "problem": "List stops with two or more visits. Return the stop name and visit count, alphabetically by stop.",
+      "tables": {
+        "visits": [
+          "stop",
+          "day"
+        ]
+      },
+      "code": "SELECT stop, COUNT(*)\nFROM visits\nGROUP BY stop\nHAVING COUNT(*) >= 2\nORDER BY stop",
+      "sections": [
+        {
+          "start": 1,
+          "title": "Count visits",
+          "explanation": "Each input row represents one visit. COUNT(*) includes every visit."
+        },
+        {
+          "start": 3,
+          "title": "Group and filter",
+          "explanation": "Build one group per stop. HAVING filters those groups using their counts."
+        },
+        {
+          "start": 5,
+          "title": "Sort the result",
+          "explanation": "Order by stop name so the result is deterministic."
+        }
+      ],
+      "tests": [
+        {
+          "args": [
+            {
+              "visits": [
+                [
+                  "Bay",
+                  1
+                ],
+                [
+                  "Hill",
+                  1
+                ],
+                [
+                  "Bay",
+                  2
+                ]
+              ]
+            }
+          ],
+          "expected": [
+            [
+              "Bay",
+              2
+            ]
+          ]
+        },
+        {
+          "args": [
+            {
+              "visits": []
+            }
+          ],
+          "expected": []
+        },
+        {
+          "args": [
+            {
+              "visits": [
+                [
+                  "Zoo",
+                  1
+                ],
+                [
+                  "Arc",
+                  2
+                ],
+                [
+                  "Zoo",
+                  3
+                ],
+                [
+                  "Arc",
+                  3
+                ]
+              ]
+            }
+          ],
+          "expected": [
+            [
+              "Arc",
+              2
+            ],
+            [
+              "Zoo",
+              2
+            ]
+          ]
+        }
+      ],
+      "walkthrough": [
+        {
+          "title": "Count each stop",
+          "diagram": "Bay   ● ●   2\nHill  ●     1",
+          "lines": [
+            1,
+            3
+          ]
+        },
+        {
+          "title": "Keep groups with at least two visits",
+          "diagram": "Bay   ● ●   2  ✓\nHill  ●     1  ×",
+          "lines": [
+            4,
+            5
+          ]
+        }
+      ]
+    }
+  ]
+}

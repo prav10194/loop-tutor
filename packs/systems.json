@@ -1,0 +1,60 @@
+{
+  "id": "systems",
+  "title": "System design practice",
+  "version": 1,
+  "lessons": [
+    {
+      "id": "stale-menu",
+      "title": "The stale menu",
+      "topic": "System design",
+      "language": "notes",
+      "pattern": "Cache invalidation",
+      "problem": "A café updates its menu a few times a day. Most requests are reads. Design a fast read path and explain what happens after a price change.",
+      "example": "A coffee changes from $3 to $4 while a cached copy still says $3. How long can a customer see the old price?",
+      "code": "Read the menu from the cache first.\nOn a miss, fetch the current menu from the database and cache it for 60 seconds.\nCommit price changes to the database before invalidating the cached menu.\nA racing reader can repopulate an old value. Use a version check if that matters.\nAt checkout, verify the price against the authoritative record.",
+      "sections": [
+        {
+          "start": 1,
+          "title": "Serve the common read",
+          "explanation": "Start with a cache lookup and describe how a miss fills it."
+        },
+        {
+          "start": 3,
+          "title": "Handle a price change",
+          "explanation": "Consider what a reader sees if it overlaps with an update."
+        },
+        {
+          "start": 5,
+          "title": "Protect checkout",
+          "explanation": "Separate browsing freshness from the final charge."
+        }
+      ],
+      "walkthrough": [
+        {
+          "title": "Cache hit",
+          "diagram": "Reader → Cache [$3] → Reader",
+          "lines": [
+            1,
+            2
+          ]
+        },
+        {
+          "title": "Price changes",
+          "diagram": "Write $4 → Database → Remove cached menu",
+          "lines": [
+            3,
+            4
+          ]
+        },
+        {
+          "title": "Next read",
+          "diagram": "Reader → Cache miss → Database [$4]\n                         ↓\n                    Cache [$4]",
+          "lines": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}
