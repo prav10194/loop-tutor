@@ -112,6 +112,6 @@ python3 -m unittest test_lesson_packs
 
 Only run Python you trust. The runner uses a separate process and time limits, but it is not a security sandbox. Opening a JSON file never runs its solution. The optional `connect` command enables live Claude questions and sends the current lesson, draft, recent questions and check result when you ask. Use `--offline` to keep that disabled.
 
-The [Loop lesson pack skill](skills/loop-lesson-pack/SKILL.md) helps convert notes or another JSON format into exercises. It is optional.
+The [add a problem guide](docs/ADD_A_PROBLEM.md) walks through one lesson from JSON to a running check. The [Loop lesson pack skill](skills/loop-lesson-pack/SKILL.md) gives Codex the same process when you ask it to add a problem.
 
 See [Contributing](CONTRIBUTING.md) to share your own exercises.
