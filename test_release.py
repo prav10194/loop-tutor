@@ -155,3 +155,19 @@ class ReleaseTests(unittest.TestCase):
             with patch('terminal_app.left_click',return_value=point):
                 self.assertEqual(t.read('›',remember=True),key)
             self.assertNotIn('Enter  to',line(46))
+
+    def test_custom_case_and_printed_debug_output(self):
+        session=PracticeSession(self.home,self.lesson)
+        session.add_custom_test([[2,-1]],2)
+        self.assertEqual(PracticeSession(self.home,self.lesson).custom_tests()[-1]['expected'],2)
+        code=self.lesson['reference'].replace('return best','print("height", best)\n        return best')
+        result=run_checks(session.check_lesson(),[code],0,True)
+        self.assertTrue(result['passed'],result)
+        case=result['cases'][-1]
+        self.assertEqual((case['input'],case['expected'],case['actual']),('changes = [2, -1]','2','2'))
+        self.assertIn('height 2',case['printed'])
+        wrong=session.check_lesson()
+        wrong['tests'][-1]['expected']=3
+        failure=run_checks(wrong,[code],0,True)
+        self.assertEqual(failure['failure']['case'],'Your test 1')
+        self.assertIn('height 2',failure['failure']['printed'])

@@ -7,7 +7,7 @@ SHORTCUTS = {
     'w':'write', 'r':'run', 'c':'code', 'k':'check', 'h':'hint',
     'd':'diagram', 'o':'online', 'l':'leetcode', 'f':'complete', 's':'solution',
     'p':'problems', 'b':'problems', 't':'recent', 'm':'done', 'e':'edit',
-    'n':'next', 'x':'reset', 'q':'quit', '?':'help',
+    'n':'next', 'a':'add-test', 'x':'reset', 'q':'quit', '?':'help',
 }
 
 
@@ -35,6 +35,7 @@ COMMANDS = [
     ('code', 'Read your code', 'Show your current draft with syntax colors'),
     ('check', 'Check this section', 'Test your full draft in LeetCode lessons'),
     ('run', 'Run the full solution', 'Test your complete LeetCode solution'),
+    ('add-test', 'Add your test case', 'Save JSON inputs and an expected return for this problem'),
     ('hint', 'Get a hint', 'A small nudge for the current step or error'),
     ('diagram', 'See the diagram', 'Walk through an ASCII example'),
     ('show', 'Show the reference', 'Read the solution for this section'),

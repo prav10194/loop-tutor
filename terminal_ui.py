@@ -143,6 +143,18 @@ class Screen:
         if failure.get('line'):
             self.paragraph(f"**Error at line {failure['line']}**", 'error')
             self.paragraph(failure.get('source', ''), 'error')
+        if failure.get('printed'):
+            self.paragraph('**Printed output**')
+            self.paragraph(failure['printed'])
+        shown=result.get('cases',[])
+        if shown:
+            self.paragraph('**Test cases**')
+            for case in shown:
+                self.paragraph(case['name'], 'muted')
+                for key,label in [('input','Input'),('expected','Expected'),('actual','Your output'),('printed','Printed')]:
+                    if case.get(key): self.paragraph(f'**{label}** {case[key]}')
+            if result['checks']>len(shown):
+                self.paragraph(f'... and {result["checks"]-len(shown)} more checks passed.', 'muted')
         if result.get('hint'): self.paragraph(result['hint'])
 
     def diagram(self, text):

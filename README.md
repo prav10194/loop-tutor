@@ -52,6 +52,12 @@ For custom colors, set `LOOP_TUTOR_PALETTE` to a JSON file path. For example, sa
 
 While typing, quotes and brackets close automatically. The editor highlights the active line and matching brackets. After a short pause, Loop stores a recovery copy beside the draft. Reopen the editor to recover interrupted work. Save or discard to clear the copy. An external draft change pauses recovery to protect both versions.
 
+## Debugging and your own tests
+
+Use `r` and press Enter to run your saved Python solution. The results show each displayed case's input, expected return, actual return, and any `print()` output. A failing case also shows its error and code line. This is a local test runner without an interactive breakpoint debugger. Printed output is limited to keep the terminal readable.
+
+Use `a` and press Enter to add a test for the current Python problem. Enter a JSON array of method arguments, then a JSON expected return. For `highestStop(self, changes)`, enter `[[2,-1]]` and then `2`. Your test stays with that problem in a local `custom-tests.json` file and runs with the supplied cases next time you use `r`. It is not published to the shared problem database.
+
 ## Controls
 
 | Action | Shortcut |

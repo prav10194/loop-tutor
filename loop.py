@@ -65,7 +65,7 @@ def edit(session,screen):
 
 def help_text(screen):
     screen.heading('Make it a small loop')
-    screen.paragraph('Shortcuts + Enter: `w` write · `r` run · `c` code · `k` check · `h` hint · `d` diagram · `f` full solution · `p` problems · `t` recent · `m` reviewed · `s` export · `e` edit · `o` online · `l` LeetCode · `x` fresh attempt · `q` quit.')
+    screen.paragraph('Shortcuts + Enter: `w` write · `r` run · `a` add test · `c` code · `k` check · `h` hint · `d` diagram · `f` full solution · `p` problems · `t` recent · `m` reviewed · `s` export · `e` edit · `o` online · `l` LeetCode · `x` fresh attempt · `q` quit.')
     screen.paragraph('Function keys: Fn + F1 commands · Fn + F2 write · Fn + F5 run · Fn + F6 save · Fn + F7 previous · Fn + F8 next · Fn + F4 lesson/code · Fn + F10 save & back. Ctrl shortcuts also work.')
     screen.paragraph('Appearance: `dark`, `light`, `forest`, `dusk`, or `terminal` (your terminal colors). Your choice is remembered across launches.')
     screen.paragraph('At an empty prompt, ↑/↓ changes sections. Ctrl+T switches lesson/code scroll focus; Page Up/Down scrolls that pane.')
@@ -73,7 +73,7 @@ def help_text(screen):
     groups = [
         ('Move around', [('previous / prev / back', 'Go back; drafts are preserved.'), ('next', 'Move forward.'), ('complete', 'Read the complete reference solution in the final section.'), ('problems / recent', 'Choose a problem or see recent completions.'), ('problem', 'Read the problem and example.'), ('online / leetcode / library', 'Open this problem on Loop, on LeetCode, or browse the library.'), ('lesson', 'Reopen the current explanation.')]),
         ('Practice', [('write', 'Open the split editor; `Ctrl+O` saves, `Ctrl+G` returns. In inline mode, finish with `.done`.'), ('edit', 'Open your draft in your editor.'), ('code', 'Read your current draft.'), ('show / hide', 'Show or hide reference code.'), ('use', 'Replace your draft with the full reference solution.'), ('hint / diagram', 'Get a small hint or visual walkthrough.')]),
-        ('Try it', [('check', 'Test the full draft in LeetCode lessons; isolate a helper in the legacy prototype.'), ('run', 'Test your full LeetCode submission.'), ('done', 'Mark reviewed without claiming tests passed.'), ('walkthrough', 'Step through the example diagram.'), ('solution', 'Export your assembled solution.'), ('reset / x', 'Restore starter code; back up the old solution and keep completion history.'), ('undo-reset', 'Recover the code from your last reset.'), ('restart', 'Return to step 1; keep drafts.')]),
+        ('Try it', [('check', 'Test the full draft in LeetCode lessons; isolate a helper in the legacy prototype.'), ('run', 'Test your full LeetCode submission.'), ('add-test', 'Add a local JSON input and expected output for this problem.'), ('done', 'Mark reviewed without claiming tests passed.'), ('walkthrough', 'Step through the example diagram.'), ('solution', 'Export your assembled solution.'), ('reset / x', 'Restore starter code; back up the old solution and keep completion history.'), ('undo-reset', 'Recover the code from your last reset.'), ('restart', 'Return to step 1; keep drafts.')]),
         ('Ask anything', [('ask <question>', 'Ask without changing your place.'), ('connect / disconnect', 'Enable Claude or use offline notes.'), ('quit', 'Save and exit.')]),
     ]
     for title, commands in groups:
@@ -185,13 +185,28 @@ def handle(line,session,screen,connection,model,offline=False):
             return True
         complete = modern or command=='run' or session.is_complete_view
         screen.paragraph('Checking your full solution…' if complete else 'Checking this section; earlier helpers use the reference implementation…')
-        result = run_checks(session.lesson,session.drafts(),min(session.step,len(session.lesson['sections'])-1),complete=complete)
+        result = run_checks(session.check_lesson() if modern else session.lesson,session.drafts(),min(session.step,len(session.lesson['sections'])-1),complete=complete)
         session.record_check(result,complete)
         screen.check_result(result)
         if result['passed'] and complete:
             screen.paragraph('Passed local tests and saved to Recent completions. `solution` exports your code; `problems` chooses another problem.' if modern else 'Your complete solution passed. Type `solution` to export it, or `restart` to repeat.')
         elif not result['passed']:
             screen.paragraph('Type `hint`, `edit`, or ask a question about the failure.')
+    elif command=='add-test':
+        if not modern or session.lesson.get('language','python')!='python':
+            screen.paragraph('Custom tests are available for Python problems.')
+            return True
+        screen.paragraph('Enter JSON arguments in method order, for example [[1,2,3]]. Empty input cancels.')
+        raw=screen.input('Args JSON › ')
+        if not raw.strip(): return True
+        args=json.loads(raw)
+        if not isinstance(args,list): raise ValueError('Arguments must be a JSON array.')
+        screen.paragraph('Enter the expected return value as JSON.')
+        raw=screen.input('Expected JSON › ')
+        if not raw.strip(): return True
+        expected=json.loads(raw)
+        count=session.add_custom_test(args,expected)
+        screen.paragraph(f'Saved your test {count}. Type r and press Enter to run it with the other cases.')
     elif command=='solution':
         target = session.export()
         screen.paragraph(f'Exported your drafts (not reference code):\n{target}')

@@ -208,7 +208,7 @@ class Editor:
         self.status = 'Checking your query…' if self.sql else 'Checking your full Solution class…' if self.session.lesson.get('format') == 'leetcode' else 'Checking this section with reference helpers…'
         self.draw()
         complete = self.session.lesson.get('format') == 'leetcode'
-        result = run_checks(self.session.lesson, self.session.drafts(), self.session.step, complete=complete)
+        result = run_checks(self.session.check_lesson() if complete else self.session.lesson, self.session.drafts(), self.session.step, complete=complete)
         self.session.record_check(result, complete)
         self.terminal.refresh_state()
         self.status = ('✓ ' if result['passed'] else '↳ ')+result['message']

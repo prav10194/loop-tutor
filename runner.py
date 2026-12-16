@@ -76,7 +76,8 @@ def worker(request_path, result_path):
             checks = check_query(lesson,code)
         elif lesson.get('format') == 'leetcode':
             from catalog_checks import check_solution
-            checks = check_solution(lesson, drafts[0])
+            details=[]
+            checks = check_solution(lesson, drafts[0], details)
         else:
             namespace = {'__name__':'learner_solution'}
             exec(compile(code, 'solution.py', 'exec'), namespace)
@@ -93,6 +94,7 @@ def worker(request_path, result_path):
                     verify(namespace,3,grid)
                     checks += 1
         result = {'passed':True,'checks':checks,'message':f'{checks} checks passed.'}
+        if lesson.get('language','python')=='python' and lesson.get('format')=='leetcode': result['cases']=details
     except BaseException as error:
         if isinstance(error,SyntaxError):
             detail = f'SyntaxError at solution.py line {error.lineno}: {error.msg}'
@@ -112,6 +114,7 @@ def worker(request_path, result_path):
             failure['line'] = line
             source = code.splitlines()
             if 0 < line <= len(source): failure['source'] = source[line-1]
+        if lesson.get('format')=='leetcode' and 'details' in locals(): result['cases']=details
         if failure: result['failure'] = failure
         if (isinstance(cause, ModuleNotFoundError) and cause.name in ('deque', 'dequeue')) or (isinstance(cause, NameError) and "'dequeue'" in str(cause)):
             result['hint'] = ('**Use deque, not dequeue.** It comes from Python’s collections module. '

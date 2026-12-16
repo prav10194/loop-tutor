@@ -4,6 +4,8 @@ from collections import Counter
 from copy import deepcopy
 from itertools import product
 import math
+import contextlib
+import io
 import reprlib
 from typing import List, Optional
 
@@ -135,7 +137,14 @@ def valid_result(lesson, case, actual):
     return equivalent(actual,case['expected'])
 
 
-def check_solution(lesson,code):
+class LimitedOutput(io.StringIO):
+    def write(self, value):
+        remaining = 2000 - self.tell()
+        if remaining > 0: super().write(value[:remaining])
+        return len(value)
+
+
+def check_solution(lesson,code,details=None):
     namespace={'__name__':'learner_solution','TreeNode':TreeNode,'List':List,'Optional':Optional}
     # Only judge-provided types are supplied. Imports and returns must be in the draft.
     exec(compile(code,'solution.py','exec'),namespace)
@@ -144,15 +153,23 @@ def check_solution(lesson,code):
     for case in all_cases(lesson):
         args=deepcopy(case['args'])
         for index in lesson.get('treeArgs',[]): args[index]=tree(args[index])
+        output=LimitedOutput()
         try:
-            actual=getattr(namespace['Solution'](),lesson['method'])(*args)
+            with contextlib.redirect_stdout(output):
+                actual=getattr(namespace['Solution'](),lesson['method'])(*args)
             if lesson.get('resultKind')=='tree': actual=tree_values(actual)
             elif lesson.get('resultKind')=='in-place': actual={'return':actual,'nums':args[0]}
             elif lesson.get('resultKind')=='prefix':
                 actual={'length':actual,'prefix':args[0][:actual] if type(actual) is int and 0<=actual<=len(args[0]) else []}
         except Exception as error:
-            raise CaseFailure(case, lesson, checks, error=error) from error
+            failure=CaseFailure(case, lesson, checks, error=error)
+            failure.failure['printed']=output.getvalue()
+            raise failure from error
         if not valid_result(lesson,case,actual):
-            raise CaseFailure(case, lesson, checks, actual=actual)
+            failure=CaseFailure(case, lesson, checks, actual=actual)
+            failure.failure['printed']=output.getvalue()
+            raise failure
+        if details is not None and len(details)<12:
+            details.append({'name':case['name'], 'input': '\n'.join(f'{name} = {display_value(value)}' for name,value in zip(lesson['params'],case['args'])), 'expected':display_value(case['expected']), 'actual':display_value(actual), 'printed':output.getvalue()})
         checks+=1
     return checks

@@ -159,6 +159,29 @@ class PracticeSession(Session):
     def jump_walkthrough(self):
         self.data['step']=len(self.lesson['sections'])-1; self.data['frame']=0; self.save()
 
+    def custom_tests(self):
+        path=self.directory/'custom-tests.json'
+        if not path.exists(): return []
+        data=json.loads(path.read_text())
+        if not isinstance(data,list): raise ValueError('Custom tests file must be a JSON list.')
+        return data
+
+    def add_custom_test(self,args,expected):
+        if len(args)!=len(self.lesson['params']):
+            raise ValueError(f'Enter {len(self.lesson["params"])} arguments in method order.')
+        if len(json.dumps([args,expected],ensure_ascii=False).encode())>8192:
+            raise ValueError('Keep a custom test under 8 KB.')
+        tests=self.custom_tests()
+        if len(tests)>=30: raise ValueError('This problem already has 30 custom tests.')
+        tests.append({'name':f'Your test {len(tests)+1}', 'args':args, 'expected':expected})
+        atomic_write(self.directory/'custom-tests.json',json.dumps(tests,ensure_ascii=False,indent=2)+'\n')
+        return len(tests)
+
+    def check_lesson(self):
+        lesson=dict(self.lesson)
+        lesson['tests']=self.lesson['tests']+self.custom_tests()
+        return lesson
+
     def record_check(self,result,complete=True):
         self.data['last_check']={**result,'fingerprint':self.fingerprint(),'section':self.step+1,'scope':'complete solution'}
         if result['passed']: self.mark_completed('tested')

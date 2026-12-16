@@ -147,7 +147,7 @@ class Terminal:
         items = [('↑↓', 'sections'), ('w', 'Write'), run, ('p', 'Problems')]
         if width < 70:
             return items + [('Fn + F1', 'commands')]
-        items += [('d', 'Visual'), ('x', 'Reset'), ('Fn + F1', 'commands')]
+        items += [('d', 'Visual'), ('a', 'Add test'), ('x', 'Reset'), ('Fn + F1', 'commands')]
         if width >= 125 and not self.session.lesson.get('packId'):
             items.insert(5, ('l', 'LeetCode'))
         return items
@@ -406,7 +406,7 @@ class Terminal:
             'BROWSE    j / k down / up    gg first    G last',
             '          / search    Tab recent    + JSON packs',
             'HOME      C continue   D daily revision   R random',
-            'LESSON    w write   r run   d visual   p problems',
+            'LESSON    w write   r run   a add test   p problems',
             '          x reset   f full code   Fn + F1 commands',
             'EDITOR    Fn + F3 comment   Fn + F4 focus',
             '          Fn + F5 run       Fn + F6 save',
@@ -521,7 +521,7 @@ class Terminal:
                     action = self.actions.get(point)
                     if action == 'Fn + F1':
                         key = curses.KEY_F1
-                    elif action in ('w', 'r', 'p', 'd', 'l', 'x', 'm'):
+                    elif action in ('w', 'r', 'p', 'd', 'l', 'x', 'm', 'a'):
                         return action
                     else:
                         continue
